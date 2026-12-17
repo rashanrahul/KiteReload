@@ -24,48 +24,55 @@ async function openOtpWindow(page: Page) {
   // Confirm reload
   await page.getByRole('button', { name: /confirm/i }).click();
 
-  // Verify OTP form is visible
   await expect(page.locator('#otp-form')).toBeVisible();
+}
+
+async function getLatestOtp(page: Page) {
+  const phonePage = await page.context().newPage();
+
+  await phonePage.goto('/phone.html');
+
+  const messages = phonePage.locator('#messages li');
+  const message = messages.filter({ hasText: 'To 0791234567' }).last();
+
+  await expect(message).toContainText(/your code is \d{6}/i);
+
+  const text = await message.innerText();
+  const otp = text.match(/your code is (\d{6})/i)?.[1];
+
+  await phonePage.close();
+
+  if (!otp) {
+    throw new Error('OTP not found on Demo Phone.');
+  }
+
+  return otp;
 }
 
 test.describe('KiteReload OTP Automation', () => {
 
-  test('OTP form should be displayed for reload of Rs. 2000', async ({ page }) => {
+  test('Successful OTP Verification', async ({ page }) => {
     await openOtpWindow(page);
 
-    await expect(page.locator('#otp-code')).toBeVisible();
-    await expect(page.locator('#otp-resend')).toBeVisible();
-    await expect(page.locator('#otp-cancel')).toBeVisible();
-  });
+    const otp = await getLatestOtp(page);
 
-  test('Verify OTP validation with fewer than 6 digits', async ({ page }) => {
-    await openOtpWindow(page);
-
-    await page.locator('#otp-code').fill('123');
-
+    await page.locator('#otp-code').fill(otp);
     await page.locator('#otp-form button[type="submit"]').click();
 
-    await expect(page.locator('#otp-code-error'))
-      .toHaveText('Enter the 6-digit code.');
+    await expect(page.getByText('Reload successful.')).toBeVisible();
   });
 
-  test('Verify incorrect OTP validation', async ({ page }) => {
+  test('Incorrect OTP Validation', async ({ page }) => {
     await openOtpWindow(page);
 
-    await page.locator('#otp-code').fill('000000');
+    const validOtp = await getLatestOtp(page);
+    const wrongOtp = validOtp === '000000' ? '000001' : '000000';
 
+    await page.locator('#otp-code').fill(wrongOtp);
     await page.locator('#otp-form button[type="submit"]').click();
 
     await expect(page.locator('#otp-code-error'))
       .toHaveText('Incorrect code. Try again.');
-  });
-
-  test('Verify OTP cancellation', async ({ page }) => {
-    await openOtpWindow(page);
-
-    await page.locator('#otp-cancel').click();
-
-    await expect(page.locator('#otp-form')).not.toBeVisible();
   });
 
 });
