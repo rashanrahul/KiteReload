@@ -9,13 +9,13 @@ test.describe('KiteReload - Reload Validation', () => {
     // Login with valid customer credentials
     await page.getByLabel(/mobile/i).fill('0791234567');
     await page.getByLabel(/password/i).fill('Kite@123');
-    await page.getByRole('button', { name: /login/i }).click();
+    await page.getByRole('button', { name: /log in/i }).click();
 
     await expect(page.getByText('Asha Fernando')).toBeVisible();
   });
 
   test('Verify invalid recipient number validation', async ({ page }) => {
-    await page.getByRole('link', { name: /reload/i }).click();
+    await page.getByRole('link', { name: 'Reload', exact: true }).click();
 
     await page.getByLabel(/recipient/i).fill('0712345678');
     await page.getByLabel(/amount/i).fill('500');
@@ -28,7 +28,7 @@ test.describe('KiteReload - Reload Validation', () => {
   });
 
   test('Verify invalid reload amount validation', async ({ page }) => {
-    await page.getByRole('link', { name: /reload/i }).click();
+    await page.getByRole('link', { name: 'Reload', exact: true }).click();
 
     await page.getByLabel(/recipient/i).fill('0791234567');
     await page.getByLabel(/amount/i).fill('20');
